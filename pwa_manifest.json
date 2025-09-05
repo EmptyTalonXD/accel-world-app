@@ -2,7 +2,7 @@
   "name": "Accel World Time Converter",
   "short_name": "AccelWorld",
   "description": "Конвертер времени между реальным и ускоренным миром Accel World",
-"start_url": "/ACCELxd3.html",
+"start_url": "/index.html",
   "display": "standalone",
   "background_color": "#0a0e1a",
   "theme_color": "#00ffff",
