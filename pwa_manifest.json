@@ -1,0 +1,41 @@
+{
+  "name": "Accel World Time Converter",
+  "short_name": "AccelWorld",
+  "description": "Конвертер времени между реальным и ускоренным миром Accel World",
+"start_url": "/ACCELxd3.html",
+  "display": "standalone",
+  "background_color": "#0a0e1a",
+  "theme_color": "#00ffff",
+  "orientation": "portrait-primary",
+  "scope": "/",
+  "lang": "ru",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["utilities", "productivity"],
+  "shortcuts": [
+    {
+      "name": "Быстрый конвертер",
+      "short_name": "Конвертер",
+      "description": "Открыть конвертер времени",
+      "url": "./ACCELxd3.html",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
+  ]
+}

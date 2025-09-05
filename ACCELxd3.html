@@ -1,0 +1,1237 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <link rel="manifest" href="pwa_manifest.json">
+<meta name="theme-color" content="#00ffff">
+
+<!-- iOS поддержка -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Accel World">
+<link rel="apple-touch-icon" href="icon-192.png">
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Accel World Time Converter</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary-bg: linear-gradient(135deg, #0a0e1a 0%, #1a1a2e 50%, #16213e 100%);
+            --primary-color: #00ffff;
+            --secondary-color: #66d9ff;
+            --accent-color: #ffcc00;
+            --error-color: #ff0080;
+            --card-bg: rgba(0, 255, 255, 0.1);
+            --card-border: #00ffff;
+            --input-bg: rgba(0, 0, 0, 0.5);
+            --cursor-trail: #00ffff;
+            --particle-color: #00ffff;
+        }
+
+        [data-theme="minimal"] {
+            --primary-bg: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            --primary-color: #2c3e50;
+            --secondary-color: #34495e;
+            --accent-color: #3498db;
+            --error-color: #e74c3c;
+            --card-bg: rgba(255, 255, 255, 0.9);
+            --card-border: #bdc3c7;
+            --input-bg: rgba(255, 255, 255, 0.8);
+            --cursor-trail: transparent;
+            --particle-color: transparent;
+        }
+
+        [data-theme="dark"] {
+            --primary-bg: linear-gradient(135deg, #1e1e2e 0%, #2d2d44 50%, #3d3d5c 100%);
+            --primary-color: #f8f8f2;
+            --secondary-color: #bd93f9;
+            --accent-color: #50fa7b;
+            --error-color: #ff5555;
+            --card-bg: rgba(68, 71, 90, 0.8);
+            --card-border: #6272a4;
+            --input-bg: rgba(40, 42, 54, 0.9);
+            --cursor-trail: #bd93f9;
+            --particle-color: #6272a4;
+        }
+
+        [data-theme="sunset"] {
+            --primary-bg: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --primary-color: #fff;
+            --secondary-color: #f093fb;
+            --accent-color: #ffecd2;
+            --error-color: #ff6b6b;
+            --card-bg: rgba(255, 255, 255, 0.15);
+            --card-border: rgba(255, 255, 255, 0.3);
+            --input-bg: rgba(255, 255, 255, 0.1);
+            --cursor-trail: #f093fb;
+            --particle-color: rgba(255, 255, 255, 0.6);
+        }
+
+        body {
+            background: var(--primary-bg);
+            color: var(--primary-color);
+            font-family: 'Orbitron', monospace;
+            min-height: 100vh;
+            overflow-x: hidden;
+            transition: all 0.5s ease;
+        }
+
+        .theme-selector {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .theme-btn {
+            width: 40px;
+            height: 40px;
+            border: 2px solid var(--card-border);
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .theme-btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 15px var(--primary-color);
+        }
+
+        .theme-btn.active {
+            box-shadow: 0 0 20px var(--accent-color);
+            border-color: var(--accent-color);
+        }
+
+        .theme-btn[data-theme="cyber"] {
+            background: linear-gradient(45deg, #00ffff, #0080ff);
+        }
+
+        .theme-btn[data-theme="minimal"] {
+            background: linear-gradient(45deg, #f5f7fa, #c3cfe2);
+        }
+
+        .theme-btn[data-theme="dark"] {
+            background: linear-gradient(45deg, #44475a, #6272a4);
+        }
+
+        .theme-btn[data-theme="sunset"] {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            min-height: 100vh;
+            display: grid;
+            grid-template-columns: 1fr 300px;
+            gap: 20px;
+            align-content: start;
+        }
+
+        .main-content {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .sidebar {
+            background: var(--card-bg);
+            border: 2px solid var(--card-border);
+            border-radius: 15px;
+            padding: 20px;
+            backdrop-filter: blur(10px);
+            max-height: 100vh;
+            overflow-y: auto;
+            position: sticky;
+            top: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .title {
+            font-size: 2.5em;
+            font-weight: 900;
+            text-shadow: 0 0 20px var(--primary-color), 0 0 40px var(--primary-color);
+            margin-bottom: 10px;
+            animation: glow 2s ease-in-out infinite alternate;
+        }
+
+        [data-theme="minimal"] .title {
+            text-shadow: none;
+            animation: none;
+        }
+
+        @keyframes glow {
+            from { text-shadow: 0 0 20px var(--primary-color), 0 0 30px var(--primary-color); }
+            to { text-shadow: 0 0 30px var(--primary-color), 0 0 40px var(--primary-color), 0 0 50px var(--primary-color); }
+        }
+
+        .subtitle {
+            font-size: 1.2em;
+            color: var(--secondary-color);
+            margin-bottom: 5px;
+        }
+
+        .ratio {
+            font-size: 0.9em;
+            color: var(--accent-color);
+        }
+
+        .converter {
+            background: var(--card-bg);
+            border: 2px solid var(--card-border);
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 0 30px rgba(0, 255, 255, 0.3);
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+        }
+
+        .time-section {
+            margin-bottom: 25px;
+        }
+
+        .section-title {
+            font-size: 1.3em;
+            font-weight: 700;
+            margin-bottom: 15px;
+            text-align: center;
+            color: var(--primary-color);
+        }
+
+        .time-inputs {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .input-group {
+            text-align: center;
+        }
+
+        .input-label {
+            display: block;
+            font-size: 0.8em;
+            color: var(--secondary-color);
+            margin-bottom: 5px;
+        }
+
+        .time-input {
+            width: 100%;
+            padding: 8px;
+            background: var(--input-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 5px;
+            color: var(--primary-color);
+            font-family: 'Orbitron', monospace;
+            text-align: center;
+            font-size: 0.9em;
+            transition: all 0.3s ease;
+        }
+
+        .time-input:focus {
+            outline: none;
+            border-color: var(--accent-color);
+            box-shadow: 0 0 10px var(--accent-color);
+            transform: scale(1.02);
+        }
+
+        .time-input:hover {
+            border-color: var(--secondary-color);
+            transform: translateY(-1px);
+        }
+
+        .total-display {
+            text-align: center;
+            font-size: 1.1em;
+            color: var(--accent-color);
+            margin-top: 10px;
+            padding: 10px;
+            background: rgba(255, 204, 0, 0.1);
+            border-radius: 5px;
+        }
+
+        .swap-btn {
+            background: linear-gradient(45deg, var(--error-color), #ff8000);
+            border: none;
+            border-radius: 50%;
+            width: 60px;
+            height: 60px;
+            color: white;
+            font-size: 1.5em;
+            cursor: pointer;
+            margin: 20px auto;
+            display: block;
+            box-shadow: 0 0 20px rgba(255, 0, 128, 0.5);
+            transition: all 0.3s ease;
+        }
+
+        .swap-btn:hover {
+            transform: rotate(180deg) scale(1.15);
+            box-shadow: 0 0 40px rgba(255, 0, 128, 0.8);
+        }
+
+        .chat-section {
+            margin-bottom: 20px;
+        }
+
+        .chat-btn, .clear-btn, .history-btn {
+            background: linear-gradient(45deg, var(--primary-color), var(--secondary-color));
+            border: none;
+            border-radius: 8px;
+            color: var(--input-bg);
+            font-family: 'Orbitron', monospace;
+            font-weight: 700;
+            padding: 10px 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 0.9em;
+        }
+
+        .chat-btn:hover, .clear-btn:hover, .history-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px var(--primary-color);
+        }
+
+        .clear-btn {
+            background: linear-gradient(45deg, var(--error-color), #ff4040);
+        }
+
+        .history-btn {
+            background: linear-gradient(45deg, var(--accent-color), #f39c12);
+        }
+
+        .chat-history {
+            max-height: 200px;
+            overflow-y: auto;
+            background: var(--input-bg);
+            border-radius: 8px;
+            padding: 10px;
+            margin-bottom: 10px;
+        }
+
+        .chat-message {
+            margin-bottom: 8px;
+            padding: 8px;
+            border-radius: 6px;
+            font-size: 0.9em;
+        }
+
+        .chat-input {
+            background: var(--card-bg);
+            border-left: 3px solid var(--primary-color);
+            color: var(--primary-color);
+        }
+
+        .chat-result {
+            background: rgba(255, 204, 0, 0.1);
+            border-left: 3px solid var(--accent-color);
+            color: var(--accent-color);
+        }
+
+        .chat-error {
+            background: rgba(255, 0, 128, 0.1);
+            border-left: 3px solid var(--error-color);
+            color: var(--error-color);
+        }
+
+        .history-panel {
+            margin-top: 20px;
+        }
+
+        .history-title {
+            font-size: 1.1em;
+            font-weight: 700;
+            margin-bottom: 10px;
+            color: var(--primary-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .history-list {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .history-item {
+            background: var(--input-bg);
+            border-radius: 8px;
+            padding: 10px;
+            margin-bottom: 8px;
+            border-left: 3px solid var(--accent-color);
+            font-size: 0.85em;
+            position: relative;
+            transition: all 0.3s ease;
+        }
+
+        .history-item:hover {
+            background: var(--card-bg);
+            transform: translateX(5px);
+        }
+
+        .history-time {
+            font-size: 0.75em;
+            color: var(--secondary-color);
+            margin-bottom: 5px;
+        }
+
+        .history-conversion {
+            color: var(--primary-color);
+            font-weight: 600;
+        }
+
+        .history-result {
+            color: var(--accent-color);
+            margin-top: 5px;
+        }
+
+        .history-actions {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            display: none;
+        }
+
+        .history-item:hover .history-actions {
+            display: block;
+        }
+
+        .history-delete {
+            background: var(--error-color);
+            color: white;
+            border: none;
+            border-radius: 4px;
+            padding: 2px 6px;
+            cursor: pointer;
+            font-size: 0.7em;
+        }
+
+        .particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        .particle {
+            position: absolute;
+            background: var(--particle-color);
+            width: 2px;
+            height: 2px;
+            border-radius: 50%;
+            animation: float 20s infinite linear;
+        }
+
+        @keyframes float {
+            0% {
+                transform: translateY(100vh) translateX(0px);
+                opacity: 0;
+            }
+            10% {
+                opacity: 1;
+            }
+            90% {
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(-10vh) translateX(100px);
+                opacity: 0;
+            }
+        }
+
+        .cursor-trail {
+            position: fixed;
+            width: 10px;
+            height: 10px;
+            background: radial-gradient(circle, var(--cursor-trail) 0%, transparent 70%);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 9999;
+            mix-blend-mode: screen;
+            animation: trailFade 1s ease-out forwards;
+        }
+
+        @keyframes trailFade {
+            0% {
+                opacity: 1;
+                transform: scale(1);
+            }
+            100% {
+                opacity: 0;
+                transform: scale(0.3);
+            }
+        }
+
+        [data-theme="minimal"] .cursor-trail {
+            display: none;
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 40px;
+            color: var(--secondary-color);
+            font-size: 0.9em;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                grid-template-columns: 1fr;
+                gap: 10px;
+            }
+            
+            .sidebar {
+                position: static;
+                max-height: none;
+                margin-bottom: 20px;
+            }
+
+            .theme-selector {
+                position: relative;
+                top: auto;
+                right: auto;
+                justify-content: center;
+                margin-bottom: 20px;
+            }
+
+            .title {
+                font-size: 2em;
+            }
+        }
+
+        .shake {
+            animation: shake 0.5s ease-in-out;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        .stats-panel {
+            background: var(--input-bg);
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 15px;
+        }
+
+        .stats-title {
+            font-size: 1em;
+            font-weight: 700;
+            margin-bottom: 10px;
+            color: var(--primary-color);
+        }
+
+        .stat-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+            font-size: 0.8em;
+        }
+
+        .stat-label {
+            color: var(--secondary-color);
+        }
+
+        .stat-value {
+            color: var(--accent-color);
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body data-theme="cyber">
+    <div class="theme-selector">
+        <button class="theme-btn active" data-theme="cyber" title="Кибер тема"></button>
+        <button class="theme-btn" data-theme="minimal" title="Минимальная тема"></button>
+        <button class="theme-btn" data-theme="dark" title="Темная тема"></button>
+        <button class="theme-btn" data-theme="sunset" title="Закат"></button>
+    </div>
+
+    <div class="particles" id="particles"></div>
+    
+    <div class="container">
+        <div class="main-content">
+            <div class="header">
+                <h1 class="title">ACCEL WORLD</h1>
+                <div class="subtitle">Time Converter</div>
+                <div class="ratio">Коэффициент: 1.8 сек реального = 30 мин ускоренного времени</div>
+            </div>
+            
+            <div class="converter">
+                <div class="time-section">
+                    <h2 class="section-title" id="realTitle">🌍 Реальное время</h2>
+                    <div class="time-inputs">
+                        <div class="input-group">
+                            <label class="input-label">Годы</label>
+                            <input type="number" class="time-input" id="realYears" min="0" value="0">
+                        </div>
+                        <div class="input-group">
+                            <label class="input-label">Месяцы</label>
+                            <input type="number" class="time-input" id="realMonths" min="0" max="11" value="0">
+                        </div>
+                        <div class="input-group">
+                            <label class="input-label">Недели</label>
+                            <input type="number" class="time-input" id="realWeeks" min="0" value="0">
+                        </div>
+                        <div class="input-group">
+                            <label class="input-label">Дни</label>
+                            <input type="number" class="time-input" id="realDays" min="0" max="6" value="0">
+                        </div>
+                        <div class="input-group">
+                            <label class="input-label">Часы</label>
+                            <input type="number" class="time-input" id="realHours" min="0" max="23" value="0">
+                        </div>
+                        <div class="input-group">
+                            <label class="input-label">Минуты</label>
+                            <input type="number" class="time-input" id="realMinutes" min="0" max="59" value="0">
+                        </div>
+                        <div class="input-group">
+                            <label class="input-label">Секунды</label>
+                            <input type="number" class="time-input" id="realSeconds" min="0" max="59" step="0.1" value="1.8">
+                        </div>
+                    </div>
+                    <div class="total-display" id="realTotal">Всего: 1.8 секунд</div>
+                </div>
+                
+                <button class="swap-btn" id="swapBtn">⇄</button>
+                
+                <div class="time-section">
+                    <h2 class="section-title" id="accelTitle">⚡ Ускоренное время</h2>
+                    <div class="time-inputs">
+                        <div class="input-group">
+                            <label class="input-label">Годы</label>
+                            <input type="number" class="time-input" id="accelYears" min="0" value="0">
+                        </div>
+                        <div class="input-group">
+                            <label class="input-label">Месяцы</label>
+                            <input type="number" class="time-input" id="accelMonths" min="0" max="11" value="0">
+                        </div>
+                        <div class="input-group">
+                            <label class="input-label">Недели</label>
+                            <input type="number" class="time-input" id="accelWeeks" min="0" value="0">
+                        </div>
+                        <div class="input-group">
+                            <label class="input-label">Дни</label>
+                            <input type="number" class="time-input" id="accelDays" min="0" max="6" value="0">
+                        </div>
+                        <div class="input-group">
+                            <label class="input-label">Часы</label>
+                            <input type="number" class="time-input" id="accelHours" min="0" max="23" value="0">
+                        </div>
+                        <div class="input-group">
+                            <label class="input-label">Минуты</label>
+                            <input type="number" class="time-input" id="accelMinutes" min="0" max="59" value="30">
+                        </div>
+                        <div class="input-group">
+                            <label class="input-label">Секунды</label>
+                            <input type="number" class="time-input" id="accelSeconds" min="0" max="59" step="0.1" value="0">
+                        </div>
+                    </div>
+                    <div class="total-display" id="accelTotal">Всего: 30 минут</div>
+                </div>
+            </div>
+            
+            <div class="converter">
+                <div class="time-section">
+                    <h2 class="section-title">💬 Быстрый ввод времени</h2>
+                    <div style="margin-bottom: 15px;">
+                        <input type="text" 
+                               id="chatInput" 
+                               class="time-input"
+                               placeholder="Например: 3 года 4 мес 5 нед 6 дней 7 ч 8 мин 9 сек"
+                               style="width: 100%; padding: 12px; font-size: 1em;">
+                        <div style="display: flex; gap: 10px; margin-top: 10px; flex-wrap: wrap;">
+                            <button id="parseRealBtn" class="chat-btn">
+                                🌍 Как реальное время
+                            </button>
+                            <button id="parseAccelBtn" class="chat-btn">
+                                ⚡ Как ускоренное время
+                            </button>
+                            <button id="clearAllBtn" class="clear-btn">
+                                🗑️ Очистить всё
+                            </button>
+                        </div>
+                    </div>
+                    <div id="chatHistory" class="chat-history"></div>
+                    <div style="font-size: 0.8em; color: var(--secondary-color); margin-top: 10px;">
+                        <strong>Форматы:</strong> года/лет/г, месяца/месяцев/мес, недели/нед, дни/дней/д, часа/часов/ч, минуты/минут/мин, секунды/секунд/сек
+                    </div>
+                </div>
+            </div>
+
+            <div class="footer">
+                <p>Создано для фанатов Accel World 💙<br>
+                Коэффициент ускорения: 1000x (1.8 сек = 1800 сек)</p>
+            </div>
+        </div>
+
+        <div class="sidebar">
+            <div class="history-panel">
+                <div class="history-title">
+                    📚 История конвертаций
+                    <button id="clearHistoryBtn" class="history-btn" style="font-size: 0.8em; padding: 5px 10px;">
+                        Очистить
+                    </button>
+                </div>
+                <div id="historyList" class="history-list">
+                    <div style="text-align: center; color: var(--secondary-color); font-size: 0.9em; padding: 20px;">
+                        История пуста
+                    </div>
+                </div>
+            </div>
+
+            <div class="stats-panel">
+                <div class="stats-title">📊 Статистика</div>
+                <div class="stat-item">
+                    <span class="stat-label">Всего конвертаций:</span>
+                    <span class="stat-value" id="totalConversions">0</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Сегодня:</span>
+                    <span class="stat-value" id="todayConversions">0</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Активная тема:</span>
+                    <span class="stat-value" id="currentTheme">Кибер</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Константы
+        const ACCELERATION_RATIO = 1800 / 1.8; // 1000x ускорение
+        
+        // Состояние приложения
+        let isConverting = true;
+        let conversionHistory = JSON.parse(localStorage.getItem('accelWorldHistory') || '[]');
+        let stats = JSON.parse(localStorage.getItem('accelWorldStats') || '{"total": 0, "today": 0, "lastDate": ""}');
+        
+        // Проверка новой даты
+        const today = new Date().toDateString();
+        if (stats.lastDate !== today) {
+            stats.today = 0;
+            stats.lastDate = today;
+        }
+
+        // Элементы DOM
+        const realInputs = {
+            years: document.getElementById('realYears'),
+            months: document.getElementById('realMonths'),
+            weeks: document.getElementById('realWeeks'),
+            days: document.getElementById('realDays'),
+            hours: document.getElementById('realHours'),
+            minutes: document.getElementById('realMinutes'),
+            seconds: document.getElementById('realSeconds')
+        };
+        
+        const accelInputs = {
+            years: document.getElementById('accelYears'),
+            months: document.getElementById('accelMonths'),
+            weeks: document.getElementById('accelWeeks'),
+            days: document.getElementById('accelDays'),
+            hours: document.getElementById('accelHours'),
+            minutes: document.getElementById('accelMinutes'),
+            seconds: document.getElementById('accelSeconds')
+        };
+        
+        const elements = {
+            realTotal: document.getElementById('realTotal'),
+            accelTotal: document.getElementById('accelTotal'),
+            swapBtn: document.getElementById('swapBtn'),
+            realTitle: document.getElementById('realTitle'),
+            accelTitle: document.getElementById('accelTitle'),
+            chatInput: document.getElementById('chatInput'),
+            parseRealBtn: document.getElementById('parseRealBtn'),
+            parseAccelBtn: document.getElementById('parseAccelBtn'),
+            clearAllBtn: document.getElementById('clearAllBtn'),
+            chatHistory: document.getElementById('chatHistory'),
+            historyList: document.getElementById('historyList'),
+            clearHistoryBtn: document.getElementById('clearHistoryBtn'),
+            totalConversions: document.getElementById('totalConversions'),
+            todayConversions: document.getElementById('todayConversions'),
+            currentTheme: document.getElementById('currentTheme')
+        };
+
+        // Система тем
+        const themes = {
+            cyber: 'Кибер',
+            minimal: 'Минимальная',
+            dark: 'Темная',
+            sunset: 'Закат'
+        };
+
+        function initThemes() {
+            const savedTheme = localStorage.getItem('accelWorldTheme') || 'cyber';
+            switchTheme(savedTheme);
+            
+            document.querySelectorAll('.theme-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const theme = btn.dataset.theme;
+                    switchTheme(theme);
+                    saveTheme(theme);
+                });
+            });
+        }
+
+        function switchTheme(themeName) {
+            document.body.dataset.theme = themeName;
+            
+            // Обновляем активную кнопку темы
+            document.querySelectorAll('.theme-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.theme === themeName);
+            });
+            
+            elements.currentTheme.textContent = themes[themeName];
+            
+            // Пересоздаем частицы для новой темы
+            createParticles();
+        }
+
+        function saveTheme(theme) {
+            localStorage.setItem('accelWorldTheme', theme);
+        }
+
+        // Функции конвертации времени
+        function timeToSeconds(inputs) {
+            const years = parseInt(inputs.years.value) || 0;
+            const months = parseInt(inputs.months.value) || 0;
+            const weeks = parseInt(inputs.weeks.value) || 0;
+            const days = parseInt(inputs.days.value) || 0;
+            const hours = parseInt(inputs.hours.value) || 0;
+            const minutes = parseInt(inputs.minutes.value) || 0;
+            const seconds = parseFloat(inputs.seconds.value) || 0;
+            
+            return years * 365 * 24 * 3600 +
+                   months * 30 * 24 * 3600 +
+                   weeks * 7 * 24 * 3600 +
+                   days * 24 * 3600 +
+                   hours * 3600 +
+                   minutes * 60 +
+                   seconds;
+        }
+        
+        function secondsToTime(totalSeconds) {
+            const years = Math.floor(totalSeconds / (365 * 24 * 3600));
+            totalSeconds %= (365 * 24 * 3600);
+            
+            const months = Math.floor(totalSeconds / (30 * 24 * 3600));
+            totalSeconds %= (30 * 24 * 3600);
+            
+            const weeks = Math.floor(totalSeconds / (7 * 24 * 3600));
+            totalSeconds %= (7 * 24 * 3600);
+            
+            const days = Math.floor(totalSeconds / (24 * 3600));
+            totalSeconds %= (24 * 3600);
+            
+            const hours = Math.floor(totalSeconds / 3600);
+            totalSeconds %= 3600;
+            
+            const minutes = Math.floor(totalSeconds / 60);
+            const seconds = totalSeconds % 60;
+            
+            return { years, months, weeks, days, hours, minutes, seconds };
+        }
+        
+        function formatTime(totalSeconds) {
+            if (totalSeconds < 60) return `${totalSeconds.toFixed(1)} секунд`;
+            if (totalSeconds < 3600) return `${(totalSeconds / 60).toFixed(1)} минут`;
+            if (totalSeconds < 86400) return `${(totalSeconds / 3600).toFixed(1)} часов`;
+            if (totalSeconds < 604800) return `${(totalSeconds / 86400).toFixed(1)} дней`;
+            if (totalSeconds < 2592000) return `${(totalSeconds / 604800).toFixed(1)} недель`;
+            if (totalSeconds < 31536000) return `${(totalSeconds / 2592000).toFixed(1)} месяцев`;
+            return `${(totalSeconds / 31536000).toFixed(1)} лет`;
+        }
+        
+        function updateTimeInputs(inputs, timeObj) {
+            inputs.years.value = timeObj.years;
+            inputs.months.value = timeObj.months;
+            inputs.weeks.value = timeObj.weeks;
+            inputs.days.value = timeObj.days;
+            inputs.hours.value = timeObj.hours;
+            inputs.minutes.value = timeObj.minutes;
+            inputs.seconds.value = timeObj.seconds.toFixed(1);
+        }
+        
+        // Основная функция конвертации
+        function convert(saveToHistory = false) {
+            let realSecs, accelSecs;
+            
+            if (isConverting) {
+                realSecs = timeToSeconds(realInputs);
+                accelSecs = realSecs * ACCELERATION_RATIO;
+                const accelTime = secondsToTime(accelSecs);
+                updateTimeInputs(accelInputs, accelTime);
+            } else {
+                accelSecs = timeToSeconds(accelInputs);
+                realSecs = accelSecs / ACCELERATION_RATIO;
+                const realTime = secondsToTime(realSecs);
+                updateTimeInputs(realInputs, realTime);
+            }
+            
+            elements.realTotal.textContent = `Всего: ${formatTime(realSecs)}`;
+            elements.accelTotal.textContent = `Всего: ${formatTime(accelSecs)}`;
+            
+            if (saveToHistory && (realSecs > 0 || accelSecs > 0)) {
+                addToHistory(realSecs, accelSecs, isConverting);
+            }
+        }
+
+        // Система истории
+        function addToHistory(realSecs, accelSecs, direction) {
+            const historyItem = {
+                id: Date.now(),
+                timestamp: new Date().toLocaleString('ru-RU'),
+                realTime: formatTime(realSecs),
+                accelTime: formatTime(accelSecs),
+                direction: direction ? 'real-to-accel' : 'accel-to-real',
+                realSeconds: realSecs,
+                accelSeconds: accelSecs
+            };
+            
+            conversionHistory.unshift(historyItem);
+            
+            // Ограничиваем историю до 50 записей
+            if (conversionHistory.length > 50) {
+                conversionHistory = conversionHistory.slice(0, 50);
+            }
+            
+            // Обновляем статистику
+            stats.total++;
+            stats.today++;
+            
+            saveData();
+            updateHistoryDisplay();
+            updateStats();
+        }
+        
+        function updateHistoryDisplay() {
+            if (conversionHistory.length === 0) {
+                elements.historyList.innerHTML = `
+                    <div style="text-align: center; color: var(--secondary-color); font-size: 0.9em; padding: 20px;">
+                        История пуста
+                    </div>
+                `;
+                return;
+            }
+            
+            elements.historyList.innerHTML = conversionHistory.map(item => `
+                <div class="history-item" data-id="${item.id}">
+                    <div class="history-actions">
+                        <button class="history-delete" onclick="deleteHistoryItem(${item.id})">✕</button>
+                    </div>
+                    <div class="history-time">${item.timestamp}</div>
+                    <div class="history-conversion">
+                        ${item.direction === 'real-to-accel' ? 
+                            `🌍 → ⚡` : 
+                            `⚡ → 🌍`
+                        }
+                    </div>
+                    <div class="history-result">
+                        ${item.direction === 'real-to-accel' ? 
+                            `${item.realTime} → ${item.accelTime}` : 
+                            `${item.accelTime} → ${item.realTime}`
+                        }
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        function deleteHistoryItem(id) {
+            conversionHistory = conversionHistory.filter(item => item.id !== id);
+            saveData();
+            updateHistoryDisplay();
+        }
+        
+        function clearHistory() {
+            if (confirm('Очистить всю историю конвертаций?')) {
+                conversionHistory = [];
+                saveData();
+                updateHistoryDisplay();
+                addChatMessage('🗑️ История очищена!', 'result');
+            }
+        }
+        
+        function updateStats() {
+            elements.totalConversions.textContent = stats.total;
+            elements.todayConversions.textContent = stats.today;
+        }
+        
+        function saveData() {
+            localStorage.setItem('accelWorldHistory', JSON.stringify(conversionHistory));
+            localStorage.setItem('accelWorldStats', JSON.stringify(stats));
+        }
+
+        // Функции интерфейса
+        function toggleDirection() {
+            isConverting = !isConverting;
+            
+            if (isConverting) {
+                elements.realTitle.innerHTML = '🌍 Реальное время <span style="color: var(--accent-color);">(ввод)</span>';
+                elements.accelTitle.innerHTML = '⚡ Ускоренное время <span style="color: var(--secondary-color);">(результат)</span>';
+            } else {
+                elements.realTitle.innerHTML = '🌍 Реальное время <span style="color: var(--secondary-color);">(результат)</span>';
+                elements.accelTitle.innerHTML = '⚡ Ускоренное время <span style="color: var(--accent-color);">(ввод)</span>';
+            }
+            
+            convert();
+        }
+
+        function createCursorTrail(e) {
+            const theme = document.body.dataset.theme;
+            if (theme === 'minimal') return; // Не показываем trail в минимальной теме
+            
+            const trail = document.createElement('div');
+            trail.className = 'cursor-trail';
+            trail.style.left = e.pageX + 'px';
+            trail.style.top = e.pageY + 'px';
+            document.body.appendChild(trail);
+            
+            setTimeout(() => {
+                if (trail.parentNode) {
+                    trail.parentNode.removeChild(trail);
+                }
+            }, 1000);
+        }
+
+        function createParticles() {
+            const particlesContainer = document.getElementById('particles');
+            particlesContainer.innerHTML = ''; // Очищаем предыдущие частицы
+            
+            const theme = document.body.dataset.theme;
+            if (theme === 'minimal') return; // Не показываем частицы в минимальной теме
+            
+            for (let i = 0; i < 30; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.style.left = Math.random() * 100 + '%';
+                particle.style.animationDelay = Math.random() * 20 + 's';
+                particle.style.animationDuration = (Math.random() * 10 + 15) + 's';
+                particlesContainer.appendChild(particle);
+            }
+        }
+
+        function clearAllFields() {
+            Object.values(realInputs).forEach(input => input.value = 0);
+            Object.values(accelInputs).forEach(input => input.value = 0);
+            elements.chatInput.value = '';
+            elements.chatHistory.innerHTML = '';
+            
+            // Анимация очистки
+            const allInputs = [...Object.values(realInputs), ...Object.values(accelInputs)];
+            allInputs.forEach((input, index) => {
+                setTimeout(() => {
+                    input.style.transform = 'scale(0.8)';
+                    input.style.borderColor = 'var(--error-color)';
+                    setTimeout(() => {
+                        input.style.transform = 'scale(1)';
+                        input.style.borderColor = 'var(--card-border)';
+                    }, 150);
+                }, index * 50);
+            });
+            
+            convert();
+            
+            setTimeout(() => {
+                addChatMessage('🧹 Все поля очищены!', 'result');
+                addChatMessage('Готов к новым вычислениям! ⚡', 'result');
+            }, 500);
+        }
+
+        function addChatMessage(text, type = 'input') {
+            const message = document.createElement('div');
+            message.className = `chat-message chat-${type}`;
+            message.style.opacity = '0';
+            message.style.transform = 'translateY(20px)';
+            message.textContent = text;
+            elements.chatHistory.appendChild(message);
+            
+            requestAnimationFrame(() => {
+                message.style.transition = 'all 0.5s ease';
+                message.style.opacity = '1';
+                message.style.transform = 'translateY(0)';
+            });
+            
+            elements.chatHistory.scrollTop = elements.chatHistory.scrollHeight;
+        }
+
+        function parseTimeText(text) {
+            const timeObj = {
+                years: 0, months: 0, weeks: 0, days: 0,
+                hours: 0, minutes: 0, seconds: 0
+            };
+            
+            const patterns = {
+                years: /(\d+(?:\.\d+)?)\s*(?:лет|года?|г)(?:\s|$)/gi,
+                months: /(\d+(?:\.\d+)?)\s*(?:месяц[а-я]*|мес)(?:\s|$)/gi,
+                weeks: /(\d+(?:\.\d+)?)\s*(?:недел[а-я]*|нед)(?:\s|$)/gi,
+                days: /(\d+(?:\.\d+)?)\s*(?:дн[а-я]*|д)(?:\s|$)/gi,
+                hours: /(\d+(?:\.\d+)?)\s*(?:час[а-я]*|ч)(?:\s|$)/gi,
+                minutes: /(\d+(?:\.\d+)?)\s*(?:минут[а-я]*|мин)(?:\s|$)/gi,
+                seconds: /(\d+(?:\.\d+)?)\s*(?:секунд[а-я]*|сек)(?:\s|$)/gi
+            };
+            
+            let foundAny = false;
+            
+            for (const [unit, pattern] of Object.entries(patterns)) {
+                const match = pattern.exec(text);
+                if (match) {
+                    timeObj[unit] = parseFloat(match[1]);
+                    foundAny = true;
+                }
+                pattern.lastIndex = 0;
+            }
+            
+            return foundAny ? timeObj : null;
+        }
+
+        function handleChatInput(isReal = true) {
+            const text = elements.chatInput.value.trim();
+            if (!text) return;
+            
+            addChatMessage(`➤ ${text}`, 'input');
+            
+            const timeObj = parseTimeText(text);
+            if (!timeObj) {
+                elements.chatInput.classList.add('shake');
+                setTimeout(() => elements.chatInput.classList.remove('shake'), 500);
+                addChatMessage('❌ Не удалось распознать время. Попробуйте: "1 год 2 мес 3 дня"', 'error');
+                return;
+            }
+            
+            // Заполнение полей
+            const targetInputs = isReal ? realInputs : accelInputs;
+            targetInputs.years.value = timeObj.years;
+            targetInputs.months.value = timeObj.months;
+            targetInputs.weeks.value = timeObj.weeks;
+            targetInputs.days.value = timeObj.days;
+            targetInputs.hours.value = timeObj.hours;
+            targetInputs.minutes.value = timeObj.minutes;
+            targetInputs.seconds.value = timeObj.seconds;
+            
+            // Установка правильного направления конвертации
+            if ((isReal && !isConverting) || (!isReal && isConverting)) {
+                toggleDirection();
+            }
+            
+            // Конвертация с сохранением в историю
+            convert(true);
+            
+            // Результат
+            const totalSecs = timeToSeconds(targetInputs);
+            const convertedSecs = isReal ? totalSecs * ACCELERATION_RATIO : totalSecs / ACCELERATION_RATIO;
+            const timeType = isReal ? 'реального' : 'ускоренного';
+            const resultType = isReal ? 'ускоренного' : 'реального';
+            
+            addChatMessage(
+                `✅ ${formatTime(totalSecs)} ${timeType} времени = ${formatTime(convertedSecs)} ${resultType} времени`,
+                'result'
+            );
+            
+            elements.chatInput.value = '';
+        }
+
+        // Инициализация обработчиков событий
+        function initEventListeners() {
+            // Обработчики ввода времени
+            Object.values(realInputs).forEach(input => {
+                input.addEventListener('input', () => {
+                    if (isConverting) convert();
+                });
+            });
+            
+            Object.values(accelInputs).forEach(input => {
+                input.addEventListener('input', () => {
+                    if (!isConverting) convert();
+                });
+            });
+            
+            // Кнопки управления
+            elements.swapBtn.addEventListener('click', toggleDirection);
+            elements.parseRealBtn.addEventListener('click', () => handleChatInput(true));
+            elements.parseAccelBtn.addEventListener('click', () => handleChatInput(false));
+            elements.clearAllBtn.addEventListener('click', clearAllFields);
+            elements.clearHistoryBtn.addEventListener('click', clearHistory);
+            
+            // Обработка Enter в поле ввода
+            elements.chatInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    if (e.shiftKey) {
+                        handleChatInput(false);
+                    } else {
+                        handleChatInput(true);
+                    }
+                }
+            });
+            
+            // Cursor trail (только для не-минимальных тем)
+            let trailTimeout;
+            document.addEventListener('mousemove', (e) => {
+                clearTimeout(trailTimeout);
+                trailTimeout = setTimeout(() => createCursorTrail(e), 10);
+            });
+        }
+
+        // Глобальная функция для удаления элементов истории
+        window.deleteHistoryItem = deleteHistoryItem;
+
+        // Инициализация приложения
+        function init() {
+            initThemes();
+            initEventListeners();
+            createParticles();
+            updateHistoryDisplay();
+            updateStats();
+            convert();
+            
+            // Установка начального состояния
+            elements.realTitle.innerHTML = '🌍 Реальное время <span style="color: var(--accent-color);">(ввод)</span>';
+            elements.accelTitle.innerHTML = '⚡ Ускоренное время <span style="color: var(--secondary-color);">(результат)</span>';
+            
+            // Приветственное сообщение
+            setTimeout(() => {
+                addChatMessage('💬 Добро пожаловать в Accel World!', 'result');
+            }, 500);
+            setTimeout(() => {
+                addChatMessage('Введите время в удобном формате и почувствуйте мощь ускорения! ⚡', 'result');
+            }, 1000);
+            setTimeout(() => {
+                addChatMessage('Примеры: "1.8 сек", "30 мин", "3г 4мес 5нед"', 'result');
+            }, 1500);
+        }
+
+        // Запуск приложения
+        init();
+    </script>
+    <script>
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js')
+    .then(() => console.log('SW registered'))
+    .catch(err => console.error('SW failed', err));
+}
+</script>
+
+</body>
+</html>
